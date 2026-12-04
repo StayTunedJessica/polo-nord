@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Busta riservata</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --notte:#0b1630; --notte2:#13284f; --rosso:#a3162b; --rosso-scuro:#7c0f20;
+    --oro:#d9a93f; --carta:#fbf5e8; --inchiostro:#2b2420; --verde:#1f7a3a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:radial-gradient(ellipse at 50% 0%, var(--notte2) 0%, var(--notte) 70%);
+    color:#fff; font-family:'Lora',Georgia,serif; overflow:hidden;
+    display:flex; align-items:center; justify-content:center;
+  }
+  canvas#neve{position:fixed;inset:0;pointer-events:none;z-index:1}
+
+  .scena{position:relative;z-index:2;text-align:center;padding:0 16px;transition:opacity .8s, transform .8s}
+  .scena.via{opacity:0;transform:translateY(40px) scale(.9);pointer-events:none}
+  .titolo{font-family:'Caveat',cursive;font-size:clamp(28px,6vw,42px);color:#f3e6c8;margin-bottom:6px}
+  .sotto{font-size:14px;color:#9fb2d6;letter-spacing:.08em;text-transform:uppercase;margin-bottom:24px}
+
+  .busta{
+    --w:min(360px,86vw,42vh); --h:calc(var(--w)*0.64);
+    position:relative;width:var(--w);height:var(--h);margin:0 auto;cursor:pointer;
+    perspective:900px; animation:dondola 3.2s ease-in-out infinite;
+  }
+  .busta.aperta{animation:none;cursor:default}
+  @keyframes dondola{0%,100%{transform:rotate(-1.5deg) translateY(0)}50%{transform:rotate(1.5deg) translateY(-6px)}}
+  .retro{position:absolute;inset:0;background:var(--rosso-scuro);border-radius:6px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+  .foglio{
+    position:absolute;left:6%;right:6%;top:8%;height:84%;background:var(--carta);border-radius:3px;z-index:2;
+    transition:transform 1s cubic-bezier(.2,.8,.2,1) .55s;
+    display:flex;align-items:flex-start;justify-content:center;padding-top:10%;
+    font-family:'Caveat',cursive;color:var(--rosso);font-size:22px;
+  }
+  .busta.aperta .foglio{transform:translateY(-62%)}
+  .tasca{position:absolute;inset:0;z-index:3;border-radius:6px;background:var(--rosso);clip-path:polygon(0 0,50% 56%,100% 0,100% 100%,0 100%)}
+  .tasca::after{content:"";position:absolute;left:0;right:0;bottom:0;height:50%;background:#b81c33;clip-path:polygon(0 100%,50% 0,100% 100%)}
+  .nome{position:absolute;left:0;right:0;bottom:12%;z-index:4;font-family:'Caveat',cursive;font-size:clamp(24px,6vw,32px);color:#f6e2b0;transform:rotate(-3deg)}
+  .lembo{position:absolute;left:0;right:0;top:0;height:60%;z-index:4;background:#c22239;clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;transition:transform .6s ease-in, z-index 0s .3s}
+  .busta.aperta .lembo{transform:rotateX(180deg);z-index:1}
+  .sigillo{
+    position:absolute;left:50%;top:60%;width:64px;height:64px;z-index:5;transform:translate(-50%,-50%);border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #f2cf6e, var(--oro) 45%, #9c7420 100%);
+    box-shadow:0 3px 8px rgba(0,0,0,.45), inset 0 -3px 6px rgba(0,0,0,.25);
+    display:flex;align-items:center;justify-content:center;font-family:'Caveat',cursive;font-weight:700;font-size:22px;color:#6b4c0f;
+    transition:transform .45s, opacity .45s;
+  }
+  .sigillo::before{content:"";position:absolute;inset:6px;border-radius:50%;border:2px dashed rgba(107,76,15,.45)}
+  .busta:not(.aperta):hover .sigillo{transform:translate(-50%,-50%) scale(1.08)}
+  .busta.aperta .sigillo{transform:translate(-50%,-50%) scale(1.6) rotate(25deg);opacity:0}
+  .pulse{position:absolute;left:50%;top:60%;width:64px;height:64px;transform:translate(-50%,-50%);border-radius:50%;z-index:4;animation:pulse 2s infinite}
+  .busta.aperta .pulse{display:none}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(217,169,63,.6)}70%{box-shadow:0 0 0 22px rgba(217,169,63,0)}100%{box-shadow:0 0 0 0 rgba(217,169,63,0)}}
+  .hint{margin-top:44px;font-size:15px;color:#c9d6ee}
+  .hint b{color:var(--oro)}
+
+  .lettera-wrap{position:fixed;inset:0;z-index:3;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:5vh 16px 8vh;opacity:0;pointer-events:none;transition:opacity .9s}
+  .lettera-wrap.on{opacity:1;pointer-events:auto}
+  .lettera{
+    position:relative;width:100%;max-width:640px;background:var(--carta);color:var(--inchiostro);border-radius:4px;
+    padding:52px clamp(22px,6vw,56px) 44px;box-shadow:0 30px 80px rgba(0,0,0,.55);
+    background-image:repeating-linear-gradient(transparent 0 31px, rgba(163,22,43,.07) 31px 32px);
+    transform:translateY(30px) scale(.97);transition:transform 1s cubic-bezier(.2,.8,.2,1);
+  }
+  .lettera-wrap.on .lettera{transform:none}
+  .timbro{position:absolute;top:22px;right:22px;transform:rotate(9deg);font-family:'Special Elite',monospace;color:var(--rosso);border:3px solid var(--rosso);padding:4px 10px;font-size:14px;letter-spacing:.12em;opacity:.8;border-radius:3px}
+  .luogo{font-family:'Special Elite',monospace;font-size:14px;color:#7a6a5c;margin-bottom:26px}
+  .lettera h1{font-family:'Caveat',cursive;font-weight:700;font-size:clamp(30px,6vw,38px);color:var(--rosso);margin-bottom:18px;line-height:1.1}
+  .lettera p{font-size:17px;line-height:32px;margin-bottom:16px}
+  .forte{font-weight:600}
+
+  /* enigma */
+  .enigma{margin:28px 0 30px;display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  @media(min-width:560px){.enigma{grid-template-columns:repeat(3,1fr)}}
+  .tessera{
+    position:relative;background:#fff;border:2px solid #e8dcc4;border-radius:12px;padding:26px 8px 18px;text-align:center;
+    box-shadow:0 3px 0 #e8dcc4;transform:rotate(var(--r));transition:transform .2s;
+  }
+  .tessera:hover{transform:rotate(0) scale(1.04)}
+  .tessera .n{position:absolute;top:6px;left:10px;font-family:'Special Elite',monospace;font-size:13px;color:var(--rosso)}
+  .tessera .e{font-size:clamp(28px,7vw,36px);line-height:1.3;letter-spacing:2px}
+  .appunto{font-family:'Caveat',cursive;font-size:24px;color:#5c4f45;line-height:1.3;margin-bottom:12px}
+
+  .lucchetto{margin-top:30px;padding:22px 20px;border:2px dashed var(--rosso);border-radius:8px;background:rgba(163,22,43,.04);text-align:center}
+  .lucchetto .t{font-family:'Caveat',cursive;font-size:28px;color:var(--rosso);margin-bottom:12px}
+  .riga{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .riga input{
+    font-family:'Special Elite',monospace;font-size:20px;letter-spacing:.2em;text-transform:uppercase;text-align:center;
+    width:min(240px,100%);padding:12px 14px;border:2px solid #d8cbb2;border-radius:8px;background:#fff;color:var(--inchiostro);outline:none;
+  }
+  .riga input:focus{border-color:var(--oro)}
+  .btn{font-family:'Lora',serif;font-weight:600;font-size:17px;color:#fff;background:var(--rosso);border:none;border-radius:40px;padding:12px 26px;cursor:pointer;box-shadow:0 5px 0 var(--rosso-scuro);transition:transform .15s, box-shadow .15s}
+  .btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--rosso-scuro)}
+  .esito{min-height:26px;margin-top:14px;font-size:16px;line-height:26px}
+  .esito.no{color:var(--rosso);animation:trema .4s}
+  .esito.si{color:var(--verde);font-weight:600}
+  @keyframes trema{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+  .timbro2{position:absolute;left:50%;bottom:120px;font-family:'Special Elite',monospace;font-size:clamp(28px,7vw,42px);line-height:1.1;text-align:center;color:var(--verde);border:5px solid var(--verde);border-radius:8px;padding:10px 18px;letter-spacing:.08em;transform:translate(-50%,0) rotate(-10deg) scale(3);opacity:0;pointer-events:none;mix-blend-mode:multiply}
+  .timbro2.on{animation:timbra .45s cubic-bezier(.3,1.6,.5,1) forwards}
+  @keyframes timbra{to{opacity:.85;transform:translate(-50%,0) rotate(-10deg) scale(1)}}
+
+  .regola{margin-top:26px;font-size:15px;color:#5c4f45;font-style:italic;line-height:26px}
+  .firma{font-family:'Caveat',cursive;font-size:32px;color:var(--rosso);margin-top:22px;line-height:1}
+  .ruolo{font-size:14px;color:#7a6a5c;font-style:italic;margin-top:6px}
+  .footer{text-align:center;margin-top:30px;font-family:'Special Elite',monospace;font-size:12px;color:#a59484;letter-spacing:.1em}
+  /* ---------- videomessaggio di Fiocco ---------- */
+  .vfiocco{margin:0 auto 18px;text-align:center}
+  .vf-tel{position:relative;height:min(30vh,340px);aspect-ratio:9/16;transition:height .9s ease;margin:0 auto;border-radius:20px;overflow:hidden;background:#111;border:5px solid #1d1a18;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+  .vf-tel video{width:100%;height:100%;object-fit:cover;display:block}
+  .vf-play{position:absolute;inset:0;border:0;background:linear-gradient(transparent 72%,rgba(0,0,0,.45));cursor:pointer;display:flex;align-items:flex-end;justify-content:center;padding-bottom:14px}
+  .vf-play span{background:var(--rosso);color:#fff;font:600 14px 'Lora',Georgia,serif;padding:9px 16px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.35);animation:vfpulse 1.8s ease-in-out infinite;white-space:nowrap}
+  @keyframes vfpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+  .vf-tel.va .vf-play{display:none}
+  .vf-cap{font-family:'Caveat',cursive;font-size:22px;color:#f3e6c8;margin-top:8px;line-height:1.1}
+  .vf-sub{font-family:'Lora',Georgia,serif;font-size:12px;color:#9fb2d6;font-style:italic}
+  .scena.guarda .vf-tel{height:min(50vh,560px)}
+  .busta{transition:width .9s cubic-bezier(.3,1.5,.5,1),height .9s cubic-bezier(.3,1.5,.5,1)}
+  .scena.guarda .busta{--w:min(220px,50vw,22vh)}
+  .scena.guarda .hint{opacity:.6}
+  @media (max-height:640px){.sotto{margin-bottom:18px!important}.vfiocco{margin-bottom:10px}}
+
+  .guide{margin:22px 0;padding:18px 20px;background:#fff;border-left:5px solid var(--rosso);border-radius:4px;font-size:15px;line-height:25px}
+  .guide b{color:var(--rosso)}
+  .loghi{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:20px 0 22px}
+  .loghi .c{text-align:center}
+  .loghi .l{font-family:'Special Elite',monospace;color:var(--rosso);font-size:18px;margin-bottom:6px}
+  .lg{height:110px;border:1px solid #e3d9c6;border-radius:8px;display:flex;align-items:center;justify-content:center}
+  .mk{font-family:'Special Elite',monospace;font-size:clamp(15px,4vw,20px);letter-spacing:.06em;text-align:center;line-height:1.3}
+  .mk small{display:block;font-family:'Lora',serif;font-style:italic;font-size:11px;color:#7a6a5c;letter-spacing:0}
+  .lucchetto .cosa{font-family:'Special Elite',monospace;font-size:22px;letter-spacing:.06em;color:var(--inchiostro)}
+</style>
+</head>
+<body>
+<canvas id="neve"></canvas>
+
+<div class="scena guarda" id="scena">
+  <div class="vfiocco">
+    <div class="vf-tel" id="vfTel">
+      <video id="vfV" src="video/fiocco-buste.mp4" poster="img/poster-fiocco-buste.jpg" playsinline preload="metadata"></video>
+      <button class="vf-play" id="vfPlay" aria-label="Guarda il video di Fiocco"><span>▶ Guarda il video</span></button>
+    </div>
+    <div class="vf-cap">📹 Un videomessaggio di Fiocco <span class="vf-sub">· alza il volume</span></div>
+  </div>
+
+  <div class="titolo">Una busta solo per Erica</div>
+  <div class="sotto">Mittente: Fiocco, elfo del Polo Nord · Riservata</div>
+
+  <div class="busta" id="busta" role="button" aria-label="Apri la busta">
+    <div class="retro"></div>
+    <div class="foglio">Top secret</div>
+    <div class="tasca"></div>
+    <div class="lembo"></div>
+    <div class="pulse"></div>
+    <div class="sigillo">ST!</div>
+  </div>
+
+  <div class="hint">Tocca il <b>sigillo</b> per aprirla</div>
+</div>
+
+<div class="lettera-wrap" id="letteraWrap">
+  <div class="lettera">
+    <div class="timbro">SOLO ERICA</div>
+    <div class="luogo">Polo Nord, 4 dicembre</div>
+
+
+
+    <h1>Cara Erica,</h1>
+
+    <p>il PED di Natale aveva in copertina il logo del Polo Nord. Chi l'ha preso ha fatto girare quattro copie del logo per confonderci, e solo una è quella vera, approvata da Babbo Natale.</p>
+
+    <p>Ho trovato un pezzo della brand guideline. Dice così:</p>
+
+    <div class="guide">
+      <b>1.</b> La stella è sempre oro e sempre a sinistra della scritta.<br>
+      <b>2.</b> La scritta POLO NORD è sempre rosso Babbo Natale, su fondo bianco.<br>
+      <b>3.</b> Il logo non si inclina, non si deforma e non ha ombre.
+    </div>
+
+    <div class="loghi">
+      <div class="c"><div class="l">A</div><div class="lg" style="background:#fff"><div class="mk" style="text-shadow:1px 1px 1px rgba(0,0,0,.18);"><span style="color:#d9a93f">★</span> <span style="color:#a3162b">POLO NORD</span><small>dal 1823</small></div></div></div>
+      <div class="c"><div class="l">B</div><div class="lg" style="background:#fff"><div class="mk" style="transform:scaleX(1.07);"><span style="color:#d9a93f">★</span> <span style="color:#a3162b">POLO NORD</span><small>dal 1823</small></div></div></div>
+      <div class="c"><div class="l">C</div><div class="lg" style="background:#fff"><div class="mk" style=""><span style="color:#d9a93f">★</span> <span style="color:#a3162b">POLO NORD</span><small>dal 1823</small></div></div></div>
+      <div class="c"><div class="l">D</div><div class="lg" style="background:#fff"><div class="mk" style="transform:rotate(-2deg);"><span style="color:#d9a93f">★</span> <span style="color:#a3162b">POLO NORD</span><small>dal 1823</small></div></div></div>
+    </div>
+
+    <p>Tu le guideline le conosci a memoria. <span class="forte">La lettera del logo giusto</span> è il tuo pezzo del mistero.</p>
+
+    <div class="lucchetto"><div class="t">🔑 Cosa devi trovare</div><div class="cosa">una lettera</div></div>
+
+    <p class="regola">Quando trovi la risposta, scrivila da qualche parte e tienila per te. Non dirla a nessuno, nemmeno ai colleghi. Giovedì 17 dicembre, in call, scoprirai se è quella giusta.</p>
+
+    <div class="firma">Fiocco</div>
+    <div class="ruolo">Elfo stagista, Ufficio Comunicazione del Polo Nord</div>
+
+    <div class="footer">STAY TUNED! · NATALE 2026</div>
+    <div class="timbro2" id="timbro2">ENIGMA<br>RISOLTO</div>
+  </div>
+</div>
+
+<script>
+const cv=document.getElementById('neve'),cx=cv.getContext('2d');let W,H,fiocchi=[];
+function resize(){W=cv.width=innerWidth*devicePixelRatio;H=cv.height=innerHeight*devicePixelRatio;cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px'}
+resize();addEventListener('resize',resize);
+for(let i=0;i<140;i++)fiocchi.push({x:Math.random(),y:Math.random(),r:Math.random()*2.4+.6,v:Math.random()*.0012+.0005,o:Math.random()*Math.PI*2});
+let vento=0;
+(function neve(){
+  cx.clearRect(0,0,W,H);cx.fillStyle='rgba(255,255,255,.85)';
+  for(const f of fiocchi){
+    f.y+=f.v;f.o+=.01;f.x+=Math.sin(f.o)*.0004+vento;
+    if(f.y>1.02){f.y=-.02;f.x=Math.random()}
+    if(f.x>1.02)f.x=-.02;if(f.x<-.02)f.x=1.02;
+    cx.beginPath();cx.arc(f.x*W,f.y*H,f.r*devicePixelRatio,0,Math.PI*2);cx.fill();
+  }
+  vento*=.97;requestAnimationFrame(neve);
+})();
+
+function suona(note,tipo,passo,vol){
+  try{
+    const a=new (window.AudioContext||window.webkitAudioContext)();
+    note.forEach((fr,i)=>{
+      const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+i*passo;
+      o.type=tipo;o.frequency.value=fr;
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+1.2);
+      o.connect(g).connect(a.destination);o.start(t);o.stop(t+1.3);
+    });
+  }catch(e){}
+}
+
+const $=id=>document.getElementById(id);
+const busta=$('busta');
+busta.addEventListener('click',()=>{
+  if($('vfV'))$('vfV').pause();
+  if(busta.classList.contains('aperta'))return;
+  busta.classList.add('aperta');suona([1318.5,1567.98,2093],'sine',.12,.18);vento=.004;
+  setTimeout(()=>$('scena').classList.add('via'),1900);
+  setTimeout(()=>$('letteraWrap').classList.add('on'),2300);
+});
+
+/* videomessaggio di Fiocco: parte solo col tocco, così l'audio si sente */
+(function(){const t=document.getElementById('vfTel'),v=document.getElementById('vfV'),b=document.getElementById('vfPlay');if(!v)return;
+b.addEventListener('click',e=>{e.stopPropagation();t.classList.add('va');v.controls=true;v.currentTime=0;v.play().catch(()=>{})});
+v.addEventListener('ended',()=>{t.classList.remove('va');v.controls=false;b.querySelector('span').textContent='↻ Rivedi';document.getElementById('scena').classList.remove('guarda')})})();
+/* #aperta: la busta si apre già aperta (serve al gioco in call, tasto aiuto) */
+if(location.hash==='#aperta'){$('scena').style.display='none';if($('vfTel'))$('vfTel').parentNode.style.display='none';$('letteraWrap').style.transition='none';$('letteraWrap').classList.add('on')}
+</script>
+</body>
+</html>
